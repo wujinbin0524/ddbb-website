@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DDBB - 我们的美好回忆</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 50%, #fbcfe8 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 漂浮爱心背景 */
+        .hearts-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .heart {
+            position: absolute;
+            font-size: 20px;
+            color: #ec4899;
+            opacity: 0.3;
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% {
+                transform: translateY(-100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* 封面区域 */
+        .hero {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px 20px;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.8) 0%, transparent 70%);
+        }
+
+        .hero h1 {
+            font-size: clamp(4rem, 15vw, 12rem);
+            background: linear-gradient(135deg, #ec4899 0%, #f472b6 50%, #fb7185 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            animation: glow 3s ease-in-out infinite;
+            margin-bottom: 30px;
+        }
+
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 20px rgba(236, 72, 153, 0.3)); }
+            50% { filter: drop-shadow(0 0 40px rgba(236, 72, 153, 0.6)); }
+        }
+
+        .hero .subtitle {
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            color: #9d174d;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        .hero .dates {
+            font-size: clamp(1rem, 2vw, 1.5rem);
+            color: #be185d;
+            margin-bottom: 40px;
+            line-height: 2;
+        }
+
+        .hero .dates .special {
+            color: #ec4899;
+            font-weight: 600;
+        }
+
+        .scroll-hint {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ec4899;
+            font-size: 1.5rem;
+            animation: bounce 2s infinite;
+            cursor: pointer;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(10px); }
+        }
+
+        /* 音乐控制 */
+        .music-control {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid #ec4899;
+            border-radius: 50px;
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .music-control:hover {
+            background: #ec4899;
+            color: white;
+        }
+
+        .music-control.playing {
+            background: #ec4899;
+            color: white;
+        }
+
+        .music-icon {
+            font-size: 1.5rem;
+            animation: spin 3s linear infinite;
+        }
+
+        .music-control:not(.playing) .music-icon {
+            animation: none;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 照片画廊 */
+        .gallery-section {
+            position: relative;
+            z-index: 1;
+            padding: 80px 20px;
+            background: white;
+        }
+
+        .gallery-section h2 {
+            text-align: center;
+            font-size: clamp(2rem, 5vw, 4rem);
+            color: #ec4899;
+            margin-bottom: 60px;
+            font-weight: 700;
+        }
+
+        .gallery {
+            column-count: 5;
+            column-gap: 15px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 1600px) { .gallery { column-count: 4; } }
+        @media (max-width: 1200px) { .gallery { column-count: 3; } }
+        @media (max-width: 800px) { .gallery { column-count: 2; } }
+        @media (max-width: 500px) { .gallery { column-count: 1; } }
+
+        .gallery-item {
+            break-inside: avoid;
+            margin-bottom: 15px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(236, 72, 153, 0.15);
+            transition: all 0.4s ease;
+            cursor: pointer;
+        }
+
+        .gallery-item:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 30px rgba(236, 72, 153, 0.3);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: auto;
+            display: block;
+            transition: transform 0.4s ease;
+        }
+
+        .gallery-item:hover img {
+            transform: scale(1.05);
+        }
+
+        /* 照片灯箱 */
+        .lightbox {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .lightbox.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .lightbox img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 0 50px rgba(236, 72, 153, 0.5);
+        }
+
+        .lightbox-close {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            font-size: 3rem;
+            color: white;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .lightbox-close:hover {
+            color: #ec4899;
+        }
+
+        /* 页脚 */
+        .footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 60px 20px;
+            background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%);
+            color: #9d174d;
+            font-size: 1.2rem;
+        }
+
+        .footer .love {
+            font-size: 2rem;
+            color: #ec4899;
+            animation: heartbeat 1.5s infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            10%, 30% { transform: scale(1.1); }
+            20%, 40% { transform: scale(1); }
+        }
+
+        /* 加载动画 */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-heart {
+            font-size: 4rem;
+            color: #ec4899;
+            animation: heartbeat 1s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading" id="loading">
+        <div class="loading-heart">💕</div>
+    </div>
+
+    <div class="hearts-bg" id="heartsBg"></div>
+
+    <div class="music-control" id="musicControl" onclick="toggleMusic()">
+        <span class="music-icon">🎵</span>
+        <span id="musicText">播放音乐</span>
+    </div>
+
+    <audio id="bgMusic" loop>
+        <source src="https://music.163.com/song/media/outer/url?id=186016.mp3" type="audio/mpeg">
+    </audio>
+
+    <section class="hero">
+        <h1>DDBB</h1>
+        <p class="subtitle">我们的美好回忆</p>
+        <div class="dates">
+            <div>💕 纪念日：<span class="special">1 月 1 日</span></div>
+            <div>🎂 她的生日：<span class="special">1 月 24 日</span></div>
+        </div>
+        <div class="scroll-hint" onclick="scrollToGallery()">
+            ↓ 向下滚动查看照片 ↓
+        </div>
+    </section>
+
+    <section class="gallery-section" id="gallery">
+        <h2>📸 我们的回忆</h2>
+        <div class="gallery" id="galleryContainer"></div>
+    </section>
+
+    <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+        <span class="lightbox-close">&times;</span>
+        <img id="lightboxImg" src="" alt="放大照片">
+    </div>
+
+    <footer class="footer">
+        <p>Made with <span class="love">❤️</span> for DDBB</p>
+        <p>愿我们的每一天都如今天般美好</p>
+    </footer>
+
+    <script>
+        const photos = [
+            'photos/03b88de4-bed6-4c1b-8ca1-50c8ca92e6ef.jpg',
+            'photos/04229430-2b27-49fc-9775-e161546aebfa.jpg',
+            'photos/04e9e88d-6883-4044-a469-cb47568636be.jpg',
+            'photos/05bc29d9-a1ab-455c-a607-eb24412f4b36.jpg',
+            'photos/07391cb9-dad2-4c85-8211-960480cb714d.jpg',
+            'photos/078f27b2-68d1-438a-a899-f2530a3f3a04.jpg',
+            'photos/08782745-3970-4d2f-8970-f682207e1fe4.jpg',
+            'photos/0b524f57-9c3d-498e-98c9-66cfa87e9541.jpg',
+            'photos/0c8791b3-12d8-4717-8d0c-c1d73d938537.jpg',
+            'photos/0deffc7c-9992-42c5-bf3b-31002f9a749b.jpg',
+            'photos/134a7f19-a1d5-4f2a-921e-c2ac088b45cf.jpg',
+            'photos/17de1786-f9fe-43c6-8d88-c4a2fa4688be.jpg',
+            'photos/18d467e5-fabd-4ce4-a70c-7445dc9ccc19.jpg',
+            'photos/191f6599-7a5d-4c61-b513-116d254f2c12.jpg',
+            'photos/1a4b358f-9a46-4c4b-aee4-52fa92c44263.jpg',
+            'photos/1d7a33bb-9eb6-4b58-9c98-a1ce57f0e54f.jpg',
+            'photos/20933d11-1516-4a4f-a6e9-bf2f23e0e874.jpg',
+            'photos/23084874-e1e1-4299-93b0-0744b76c1303.jpg',
+            'photos/2465603f-d89f-44d8-90b3-f77dea8d9b03.jpg',
+            'photos/2ca33374-2628-4be2-b25c-6700d99b36ee.jpg',
+            'photos/2dcfe78b-6fdb-4899-98ae-cf8347d9b585.jpg',
+            'photos/30ff3fb6-31f4-4461-aba6-2932d94d3a2a.jpg',
+            'photos/313b0722-c37b-4019-ad9a-7e3dde3c5a16.jpg',
+            'photos/32a1add4-c6b2-44d0-9fba-19bc724fa8c0.jpg',
+            'photos/359670a4-400c-4283-9c7c-0e9ba37d2aa4.jpg',
+            'photos/3801f6f7-6bef-4f07-831f-9b72879a74c0.jpg',
+            'photos/39f9745e-6164-4d41-9f14-4a0d2eab25a8.jpg',
+            'photos/3af6c6e6-5209-4d79-bc4f-4bd77ecad38e.jpg',
+            'photos/3e8f44bf-e64c-4795-a836-04483c1c5651.jpg',
+            'photos/426b9b6f-07ba-40e4-8682-c8b053cf7fa7.jpg',
+            'photos/4306cb59-e027-4b22-a509-4868ef4259e4.jpg',
+            'photos/4420190b-e1ec-47e7-b4a6-9fe6d1bc0825.jpg',
+            'photos/454d6d4a-78e7-4e08-b33f-929e58fd8704.jpg',
+            'photos/46532e95-5ef5-4cce-a5cb-ff0946de5be2.jpg',
+            'photos/485f00c0-9be1-4597-807f-44a50d2efc4d.jpg',
+            'photos/4ae9476c-a353-4d09-80a9-eb1995db5456.jpg',
+            'photos/4dd02705-62c7-4105-be13-e1956691cc84.jpg',
+            'photos/4f43d02e-a4a6-42fe-aa2a-3477dfea380f.jpg',
+            'photos/51ff8dae-0dcc-44d0-a5c2-4be7f72da2d8.jpg',
+            'photos/527f6c2d-ac38-4733-aa91-61dbffbcfba3.jpg',
+            'photos/550387c2-a76a-45c3-b00d-e6083f46de5b.jpg',
+            'photos/557c1648-0e94-40c4-b528-78f3bbdc6199.jpg',
+            'photos/57cad63c-116c-4110-9f0e-536f4971c0ff.jpg',
+            'photos/5860560a-4764-42b0-bf9c-c8bd55470d2e.jpg',
+            'photos/603b819f-3d9f-413e-86cd-0867dd411ba5.jpg',
+            'photos/62148233-e88b-4007-b660-7c134022e3cf.jpg',
+            'photos/64a9f74b-3091-4ac8-8b61-be88cd159ba8.jpg',
+            'photos/6efbfda0-40d7-4dbe-a1a4-5879fe9c6de7.jpg',
+            'photos/6fa6b09d-ab2c-4cc7-a0a4-1721d90ca20a.jpg',
+            'photos/70981958-d8de-4c4e-be0c-92d56b7c20be.jpg',
+            'photos/72b5c48a-7359-443f-a53d-d58c6a7a66cd.jpg',
+            'photos/736f4dd0-20a6-4d73-afdd-a4d7ba4db5a7.jpg',
+            'photos/745b596d-1bfd-4d7f-92ce-f066552e184e.jpg',
+            'photos/745cb58c-7f42-4115-a819-f2fe3c0d555c.jpg',
+            'photos/75850d6a-2db9-48d8-b687-986f026e3243.jpg',
+            'photos/78d99b41-145a-424b-87f4-2962207fe6ba.jpg',
+            'photos/79b7b5ab-5ee7-4db7-84a6-c184776d1481.jpg',
+            'photos/7c289ed7-d9d4-4382-8cd5-efe0bdb4ffd9.jpg',
+            'photos/7d62035e-b8ea-4919-8668-38d65124f0e6.jpg',
+            'photos/806ff7eb-c7dc-4b59-972b-27113b2e0279.jpg',
+            'photos/81c4b4ff-2ead-4dc5-a451-7f5797f6c483.jpg',
+            'photos/81d5c0d1-ebe4-443b-bd4d-c58043c7909b.jpg',
+            'photos/854578d2-206c-4eb2-a2c7-9cabc516bb99.jpg',
+            'photos/865ebded-d10f-41d5-8a95-27da96eb527a.jpg',
+            'photos/872b5141-aed5-4e37-8fb0-49f405108df3.jpg',
+            'photos/88c1d030-3a6b-4f39-8baa-22405dc76fc5.jpg',
+            'photos/892bc2ca-4d50-425d-b44c-af33e1e28674.jpg',
+            'photos/89b95ad5-e3bc-4894-aa34-22572ec1687b.jpg',
+            'photos/89f2fddf-801f-4415-ac67-522f1e76efdc.jpg',
+            'photos/8b411c4e-89a7-46cb-8c69-1e383c5a1b9f.jpg',
+            'photos/8d76e0bb-0f7f-4d7e-a254-a4e4d2d58c50.jpg',
+            'photos/8ffd790e-2299-45c2-985d-56b2cd809bec.jpg',
+            'photos/90ffa487-f652-4e9c-a5be-346aa52bb022.jpg',
+            'photos/94dd44f5-2632-4421-a993-2928e4f207c8.jpg',
+            'photos/955dda78-6b0c-46c6-999e-833bf32bb2a2.jpg',
+            'photos/96e4380f-c1ec-47d8-ac9a-eca353fe41a9.jpg',
+            'photos/98933a67-deb6-48de-87e3-f8b550394582.jpg',
+            'photos/99522e05-a503-4713-89df-0c18d1dfbd83.jpg',
+            'photos/99fad57c-e3ae-4c45-a71a-f6a65716bc67.jpg',
+            'photos/9aada424-199e-442f-8307-67e1f39d14d5.jpg',
+            'photos/9b9f55c7-db75-4db9-b24a-30811d5078ca.jpg',
+            'photos/9ca4b192-62c7-4099-95e9-06ec35dc326c.jpg',
+            'photos/9d276c8c-ded6-4088-847b-530c3619670a.jpg',
+            'photos/9d6327dc-4227-4945-95f0-1586ed65d0a1.jpg',
+            'photos/9dddb0d1-31f4-4cf0-842a-3596ee5bf2fc.jpg',
+            'photos/a0574923-46e2-4274-b805-dfa26759bafb.jpg',
+            'photos/a05d9054-a34d-4a27-a5b1-35dc4410cbe7.jpg',
+            'photos/a0b1e8bc-baff-43fe-af04-a34c184b319d.jpg',
+            'photos/a5d66bb6-f33f-4e32-af3e-1720fd5cd9ae.jpg',
+            'photos/a82f76f5-2f16-484e-8dbb-3a164e797f46.jpg',
+            'photos/ac025a82-195c-4896-b2a2-f3df6cfd6401.jpg',
+            'photos/ace2fc67-cd28-4851-a100-346f402b3915.jpg',
+            'photos/afce1bec-9f66-46b3-8047-19ace1c07681.jpg',
+            'photos/b054deb1-af85-407b-bbbf-2ecd4ba32954.jpg',
+            'photos/b1c86389-ff56-4b87-babd-c333f3313551.jpg',
+            'photos/b26a8f64-c91e-47ea-9261-35bb910ed6ce.jpg',
+            'photos/b43e4223-c1d3-4e6b-b7dc-230124195c5d.jpg',
+            'photos/b64e8f5c-ff50-40fd-9a96-b07e35b5395a.jpg',
+            'photos/b74e17db-d1b0-4528-b868-6f4a3335c1ee.jpg',
+            'photos/b753c9d8-e231-4fdd-a676-e90b87b3941f.jpg',
+            'photos/b79c6c6f-7e0f-4607-89ad-e63c40f1d9fc.jpg',
+            'photos/b86a1305-5442-44a2-8855-16de6554d68e.jpg',
+            'photos/b8dde76b-b97a-417d-a254-f9aae34e6ff9.jpg',
+            'photos/bc63874f-fe93-49e3-8637-60d47a625c4b.jpg',
+            'photos/bfca60b4-d015-49a3-b804-c3f7a8cb3bea.jpg',
+            'photos/c1919cea-26fe-431a-9074-eb24261fbd61.jpg',
+            'photos/c2a45c2c-0469-4392-8da9-9985d6f168e9.jpg',
+            'photos/c4523bd0-f9ef-4a8e-9b08-e2e070b4808c.jpg',
+            'photos/c6b79721-7792-4ac4-8adb-8b1d849b32b0.jpg',
+            'photos/cadc0a3f-485a-4747-beba-b7e53cc9199d.jpg',
+            'photos/cb821cc4-4e4e-43cb-8bc7-d689598e2799.jpg',
+            'photos/cbddbb19-382e-4c5d-be6f-2bc24d8eb4c2.jpg',
+            'photos/cd5a0e55-1fe7-4a13-b6c1-af6f235faa45.jpg',
+            'photos/cd7d3c0d-19c3-4ed3-9cad-79233d63639a.jpg',
+            'photos/cfe0b1ec-a1d8-456e-a7a5-cdd24c80d578.jpg',
+            'photos/d06483bd-7016-4ec7-897f-37ecd13d9251.jpg',
+            'photos/d2889b67-d0df-4732-a3f4-30ceecd91341.jpg',
+            'photos/d4b16f15-d466-460c-85cd-36977aa4cf52.jpg',
+            'photos/d51243fa-a4e7-42de-8c5f-464a39caf0db.jpg',
+            'photos/da8d7452-9138-4a32-af3c-3356b8bf17e8.jpg',
+            'photos/dc72056d-d66f-481c-9945-122e2a5258cc.jpg',
+            'photos/dc759828-9b7b-486b-a215-f1d40f4f60f9.jpg',
+            'photos/e011b8cd-7e38-469c-973e-4c30447c8d84.jpg',
+            'photos/e0388201-12c1-48c9-ab76-d09d3c7939ec.jpg',
+            'photos/e10e52e1-ea2e-4e22-b54d-a61ef20a7153.jpg',
+            'photos/e1defc51-5a74-49cb-b533-b9332947e53b.jpg',
+            'photos/e2f13e64-03bd-4c5b-9517-87116d440e5c.jpg',
+            'photos/e72165b3-6ec5-47be-a38f-207bd646b5c9.jpg',
+            'photos/e7b82902-ed7c-41bd-9250-eb52d2034833.jpg',
+            'photos/e9616e54-734f-483f-ab0c-6ce219970e22.jpg',
+            'photos/eb928df4-3c79-4eaf-90e6-a0edbd578a7e.jpg',
+            'photos/ed31d02a-725f-4579-a8e3-c5e160ab1982.jpg',
+            'photos/ee583191-0820-4fb2-94fd-634f6478a81a.jpg',
+            'photos/ef47246b-a5e7-4cd8-84eb-11e823cc780a.jpg',
+            'photos/ef5b9b56-b998-4b5e-9aa4-abf7462b0420.jpg',
+            'photos/ef76e2cd-34d9-44c3-9d4e-6a1c6f9ef646.jpg',
+            'photos/f0c9678f-18f5-41e1-a7c7-5dcc1d053ba3.jpg',
+            'photos/f0db2586-dfd6-458a-af79-2635877fc064.jpg',
+            'photos/f1e3c4a4-0d7d-44d7-b485-c0df3ec9e231.jpg',
+            'photos/f2af3d37-0ec2-4cc2-810b-9fc577a9984f.jpg',
+            'photos/f49c24bd-886f-4ca6-a0b5-4e98a4bfd8b4.jpg',
+            'photos/f6649e5b-d613-4c55-9e85-e1d832f4102d.jpg',
+            'photos/f770cf8b-b35c-46d2-bc18-55884d773a72.jpg',
+            'photos/f83d2d36-f475-4bfc-9560-52e6b4e34704.jpg',
+            'photos/f8a43204-df57-42db-971f-b42109994325.jpg',
+            'photos/fa1b1bda-d7d1-4cbe-ab05-eb7c9d82c1fd.jpg',
+            'photos/fa8d4c4f-bb5b-4739-8055-cf02ba89ff0e.jpg',
+        ];
+
+        function createHearts() {
+            const heartsBg = document.getElementById('heartsBg');
+            const heartSymbols = ['💕', '💗', '💖', '💘', '💝', '❤️', '🩷'];
+            for (let i = 0; i < 30; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'heart';
+                heart.textContent = heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
+                heart.style.left = Math.random() * 100 + '%';
+                heart.style.animationDelay = Math.random() * 15 + 's';
+                heart.style.animationDuration = (15 + Math.random() * 10) + 's';
+                heartsBg.appendChild(heart);
+            }
+        }
+
+        function loadPhotos() {
+            const galleryContainer = document.getElementById('galleryContainer');
+            photos.forEach((photoPath, index) => {
+                const item = document.createElement('div');
+                item.className = 'gallery-item';
+                item.onclick = (e) => {
+                    e.stopPropagation();
+                    openLightbox(photoPath);
+                };
+                
+                const img = document.createElement('img');
+                img.src = photoPath;
+                img.alt = `照片 ${index + 1}`;
+                img.loading = 'lazy';
+                
+                item.appendChild(img);
+                galleryContainer.appendChild(item);
+            });
+        }
+
+        function scrollToGallery() {
+            document.getElementById('gallery').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function toggleMusic() {
+            const music = document.getElementById('bgMusic');
+            const control = document.getElementById('musicControl');
+            const musicText = document.getElementById('musicText');
+            
+            if (music.paused) {
+                music.volume = 0.3;
+                music.play();
+                control.classList.add('playing');
+                musicText.textContent = '暂停音乐';
+            } else {
+                music.pause();
+                control.classList.remove('playing');
+                musicText.textContent = '播放音乐';
+            }
+        }
+
+        function openLightbox(src) {
+            const lightbox = document.getElementById('lightbox');
+            const lightboxImg = document.getElementById('lightboxImg');
+            lightboxImg.src = src;
+            lightbox.classList.add('active');
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightbox').classList.remove('active');
+        }
+
+        window.addEventListener('load', () => {
+            createHearts();
+            loadPhotos();
+            setTimeout(() => {
+                document.getElementById('loading').classList.add('hidden');
+            }, 1000);
+        });
+
+        document.getElementById('lightboxImg').addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+    </script>
+</body>
+</html>
